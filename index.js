@@ -109,7 +109,7 @@ async function doScreenCapture(url) {
   try {
     const browser = await puppeteer.launch({
       executablePath: "/usr/bin/google-chrome-stable",
-      headless: false,
+      headless: true,
       args: ["--start-maximized"],
     });
     const page = await browser.newPage();
