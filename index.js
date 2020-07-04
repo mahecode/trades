@@ -111,13 +111,48 @@ const recall = async (page) => {
   }, 5000);
 };
 
-async function doScreenCapture(url) {
+// async function doScreenCapture(url) {
+//   try {
+//     const browser = await puppeteer.launch({
+//       executablePath: "/usr/bin/google-chrome-stable",
+//       headless: true,
+//       args: ["--start-maximized"],
+//     });
+//     const page = await browser.newPage();
+//     await page.setViewport({ width: 1920, height: 1080 });
+//     // await page.setDefaultNavigationTimeout(50000);
+//     await page.goto(url, { waitUntil: "domcontentloaded" });
+//     await page.click(USERNAME_FIELD);
+//     await page.keyboard.type(config.username);
+//     await page.click(PASSWORD_FIELD);
+//     await page.keyboard.type(config.password);
+//     await page.click(BUTTON_SELECTOR);
+//     // await page.waitForNavigation();
+//     console.log("above recall");
+//     setTimeout(() => recall(page), 4000);
+//     console.log("below recom");
+//   } catch (error) {
+//     console.log(error);
+//   }
+// }
+
+// app.get('/start', (req, res) => {
+//   res.json({msg: 'Bull scraping bot has been started and its running with full power'});
+//   doScreenCapture('https://app.ragingbull.com/rooms/rb-lottox');
+// })
+
+const browserArr = {};
+
+app.get('/start', async(req, res) => {
+  console.log(req.ip);
+  res.json({msg: 'Bull scraping Bot has been started and its running with full power'});
   try {
     const browser = await puppeteer.launch({
       executablePath: "/usr/bin/google-chrome-stable",
       headless: true,
       args: ["--start-maximized"],
     });
+    browserArr[req.ip] = browser;
     const page = await browser.newPage();
     await page.setViewport({ width: 1920, height: 1080 });
     // await page.setDefaultNavigationTimeout(50000);
@@ -134,36 +169,6 @@ async function doScreenCapture(url) {
   } catch (error) {
     console.log(error);
   }
-}
-
-// app.get('/start', (req, res) => {
-//   res.json({msg: 'Bull scraping bot has been started and its running with full power'});
-//   doScreenCapture('https://app.ragingbull.com/rooms/rb-lottox');
-// })
-
-const browserArr = {};
-
-app.get('/start', async(req, res) => {
-  console.log(req.ip);
-  res.json({msg: 'bot started'});
-  try {
-    const browser = await puppeteer.launch({
-      executablePath: "/usr/bin/google-chrome-stable",
-      headless: true,
-      args: ["--start-maximized"],
-    });
-    browserArr[req.ip] = browser;
-    const page = await (await browser).newPage();
-    await page.setViewport({ width: 1920, height: 1080 });
-    // await page.setDefaultNavigationTimeout(50000);
-    await page.goto('https://timesofindia.indiatimes.com/', { waitUntil: "domcontentloaded" });
-    recall(page); 
-    app.get('/stop',async(req, res) => {
-      await (await browser).close();
-    });
-  } catch (error) {
-    console.log(error);
-  }
 });
 
 app.get('/stop', async(req, res) => {
@@ -172,7 +177,7 @@ app.get('/stop', async(req, res) => {
     const browser = browserArr[req.ip];
     await browser.close();
     await delete browserArr[req.ip];
-    res.json({msg: 'Bot has been stopeed'}); 
+    res.json({msg: 'Bull scraping Bot has been stopeed'}); 
   } catch (error) {
     console.log(error);
   }
