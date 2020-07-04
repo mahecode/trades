@@ -144,7 +144,7 @@ async function doScreenCapture(url) {
 const browserArr = [];
 
 app.get('/start', async(req, res) => {
-  console.log(req.hostname);
+  console.log(req.ip);
   res.json({msg: 'bot started'});
   try {
     const browser = await puppeteer.launch({
