@@ -108,7 +108,7 @@ const recall = async (page) => {
   }, 3000);
   setTimeout(() => {
     recall(page);
-  }, 5000);
+  }, 60000);
 };
 
 // async function doScreenCapture(url) {
