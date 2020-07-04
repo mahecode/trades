@@ -141,7 +141,7 @@ async function doScreenCapture(url) {
 //   doScreenCapture('https://app.ragingbull.com/rooms/rb-lottox');
 // })
 
-const browserArr = [];
+const browserArr = {};
 
 app.get('/start', async(req, res) => {
   console.log(req.ip);
@@ -152,7 +152,7 @@ app.get('/start', async(req, res) => {
       headless: true,
       args: ["--start-maximized"],
     });
-    browserArr.push(browser);
+    browserArr[req.ip] = browser;
     const page = await (await browser).newPage();
     await page.setViewport({ width: 1920, height: 1080 });
     // await page.setDefaultNavigationTimeout(50000);
@@ -169,9 +169,9 @@ app.get('/start', async(req, res) => {
 app.get('/stop', async(req, res) => {
   try {
     console.log(req.ip);
-    const browser = browserArr[0];
+    const browser = browserArr[req.ip];
     await browser.close();
-    await browserArr.pop();
+    await delete browserArr[req.ip];
     res.json({msg: 'Bot has been stopeed'}); 
   } catch (error) {
     console.log(error);
