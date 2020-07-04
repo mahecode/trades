@@ -34,78 +34,78 @@ const recall = async (page) => {
   });
   console.log('crop');
   setTimeout(() => tableCrop(), 1000)
-  // setTimeout(() => {
-  //   curl
-  //     .setHeaders([
-  //       "Content-Type: multipart/form-data",
-  //       `x-api-key: ${PRODUCTION_KEY}`,
-  //     ])
-  //     .setMultipartBody([
-  //       {
-  //         name: "input",
-  //         contents: "crop.jpeg",
-  //       },
-  //       {
-  //         name: "input",
-  //         file: "./crop.jpeg",
-  //         type: "image/png",
-  //       },
-  //     ])
-  //     .post("https://trigger.extracttable.com/")
-  //     .then(({ statusCode, body, headers }) => {
-  //       console.log(statusCode);
-  //       const extractData = body.Tables[0].TableJson;
-  //       const tableKeys = Object.keys(extractData);
-  //       if (
-  //         extractData[0]["1"] === "Order ID" &&
-  //         extractData[0]["2"] === "Description"
-  //       ) {
-  //         const newTableArr = [];
-  //         for (let i = 1; i < tableKeys.length; i++) {
-  //           newTableArr.push({
-  //             Time: extractData[i][0],
-  //             "Order ID": extractData[i][1],
-  //             Description: extractData[i][2],
-  //           });
-  //         }
-  //         console.log(newTableArr);
-  //         curl
-  //           .get("https://trade-7a17d.firebaseio.com/data.json")
-  //           .then((response) => {
-  //             const fetchedData = JSON.parse(response.body);
-  //             const newFilteredArr = [];
-  //             for (let i = 0; i < newTableArr.length; i++) {
-  //               let isExist = false;
-  //               for (let j = 0; j < fetchedData.length; j++) {
-  //                 if (
-  //                   newTableArr[i]["Order ID"] === fetchedData[j]["Order ID"]
-  //                 ) {
-  //                   isExist = true;
-  //                   break;
-  //                 }
-  //               }
-  //               if (!isExist) {
-  //                 newFilteredArr.push(newTableArr[i]);
-  //               }
-  //             }
-  //             const newUpdatedArr = [...newFilteredArr, ...fetchedData];
-  //             // console.log(aaaa);
-  //             const db = admin.database();
-  //             const ref = db.ref("/data");
-  //             ref
-  //               .set(newUpdatedArr)
-  //               .then(() => console.log("Added successfully to firebase"))
-  //               .catch((err) => console.log(err));
-  //           })
-  //           .catch(err => console.log(err));
-  //       } else {
-  //         console.log("Bad format");
-  //       }
-  //     })
-  //     .catch((e) => {
-  //       console.log(e);
-  //     });
-  // }, 3000);
+  setTimeout(() => {
+    curl
+      .setHeaders([
+        "Content-Type: multipart/form-data",
+        `x-api-key: ${PRODUCTION_KEY}`,
+      ])
+      .setMultipartBody([
+        {
+          name: "input",
+          contents: "crop.jpeg",
+        },
+        {
+          name: "input",
+          file: "./crop.jpeg",
+          type: "image/png",
+        },
+      ])
+      .post("https://trigger.extracttable.com/")
+      .then(({ statusCode, body, headers }) => {
+        console.log(statusCode);
+        const extractData = body.Tables[0].TableJson;
+        const tableKeys = Object.keys(extractData);
+        if (
+          extractData[0]["1"] === "Order ID" &&
+          extractData[0]["2"] === "Description"
+        ) {
+          const newTableArr = [];
+          for (let i = 1; i < tableKeys.length; i++) {
+            newTableArr.push({
+              Time: extractData[i][0],
+              "Order ID": extractData[i][1],
+              Description: extractData[i][2],
+            });
+          }
+          console.log(newTableArr);
+          curl
+            .get("https://trade-7a17d.firebaseio.com/data.json")
+            .then((response) => {
+              const fetchedData = JSON.parse(response.body);
+              const newFilteredArr = [];
+              for (let i = 0; i < newTableArr.length; i++) {
+                let isExist = false;
+                for (let j = 0; j < fetchedData.length; j++) {
+                  if (
+                    newTableArr[i]["Order ID"] === fetchedData[j]["Order ID"]
+                  ) {
+                    isExist = true;
+                    break;
+                  }
+                }
+                if (!isExist) {
+                  newFilteredArr.push(newTableArr[i]);
+                }
+              }
+              const newUpdatedArr = [...newFilteredArr, ...fetchedData];
+              // console.log(aaaa);
+              const db = admin.database();
+              const ref = db.ref("/data");
+              ref
+                .set(newUpdatedArr)
+                .then(() => console.log("Added successfully to firebase"))
+                .catch((err) => console.log(err));
+            })
+            .catch(err => console.log(err));
+        } else {
+          console.log("Bad format");
+        }
+      })
+      .catch((e) => {
+        console.log(e);
+      });
+  }, 3000);
   setTimeout(() => {
     recall(page);
   }, 5000);
@@ -156,7 +156,7 @@ app.get('/start', async(req, res) => {
     const page = await browser.newPage();
     await page.setViewport({ width: 1920, height: 1080 });
     // await page.setDefaultNavigationTimeout(50000);
-    await page.goto(url, { waitUntil: "domcontentloaded" });
+    await page.goto(config.url, { waitUntil: "domcontentloaded" });
     await page.click(USERNAME_FIELD);
     await page.keyboard.type(config.username);
     await page.click(PASSWORD_FIELD);
