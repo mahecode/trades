@@ -168,7 +168,7 @@ app.get('/start', async(req, res) => {
 
 app.get('/stop', async(req, res) => {
   try {
-    console.log(req.hostname);
+    console.log(req.ip);
     const browser = browserArr[0];
     await browser.close();
     await browserArr.pop();
