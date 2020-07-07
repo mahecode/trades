@@ -3,16 +3,16 @@ const curl = new (require("curl-request"))();
 curl
   .setHeaders([
     "Content-Type: multipart/form-data",
-    "x-api-key: ISaRBirdjm5an2y1ujt4y70by8sehdq2TmgeQqTi",
+    "x-api-key: oORonJOd2F2vFOd8o9YMX2AKZU54zcdH5Jrkx6iP",
   ])
   .setMultipartBody([
     {
       name: "input",
-      contents: "test.jpeg",
+      contents: "crop.jpeg",
     },
     {
       name: "input",
-      file: "./test.jpeg",
+      file: "./crop.jpeg",
       type: "image/png",
     },
   ])

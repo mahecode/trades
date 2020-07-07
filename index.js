@@ -26,6 +26,18 @@ const BUTTON_SELECTOR =
 const PRODUCTION_KEY = "oORonJOd2F2vFOd8o9YMX2AKZU54zcdH5Jrkx6iP";
 // const TEST_API = "ISaRBirdjm5an2y1ujt4y70by8sehdq2TmgeQqTi";
 
+const reloadPage = async (page) => {
+  try {
+    await page.reload(); 
+    setTimeout(() => {
+      reloadPage(page);
+    }, 600000);
+  } catch (error) {
+    console.log(error);
+  }
+}
+
+
 const recall = async (page) => {
   console.log("inside recall");
   await page.screenshot({
@@ -33,6 +45,9 @@ const recall = async (page) => {
     path: `screenshot.jpg`,
   });
   console.log('crop');
+  setTimeout(async() => {
+    await page.reload
+  })
   setTimeout(() => tableCrop(), 1000)
   setTimeout(() => {
     curl
@@ -56,6 +71,49 @@ const recall = async (page) => {
         console.log(statusCode);
         const extractData = body.Tables[0].TableJson;
         const tableKeys = Object.keys(extractData);
+        if(extractData[0]['0'] !== 'Time'){
+          if(extractData[1]['0'] === 'Time'){
+            console.log('inside hahahaha')
+            const newTableArr = [];
+          for (let i = 2; i < tableKeys.length; i++) {
+            newTableArr.push({
+              Time: extractData[i][0],
+              "Order ID": extractData[i][1],
+              Description: extractData[i][2],
+            });
+          }
+          console.log(newTableArr);
+          curl
+            .get("https://trade-7a17d.firebaseio.com/data.json")
+            .then((response) => {
+              const fetchedData = JSON.parse(response.body);
+              const newFilteredArr = [];
+              for (let i = 0; i < newTableArr.length; i++) {
+                let isExist = false;
+                for (let j = 0; j < fetchedData.length; j++) {
+                  if (
+                    newTableArr[i]["Order ID"] === fetchedData[j]["Order ID"]
+                  ) {
+                    isExist = true;
+                    break;
+                  }
+                }
+                if (!isExist) {
+                  newFilteredArr.push(newTableArr[i]);
+                }
+              }
+              const newUpdatedArr = [...newFilteredArr, ...fetchedData];
+              // console.log(aaaa);
+              const db = admin.database();
+              const ref = db.ref("/data");
+              ref
+                .set(newUpdatedArr)
+                .then(() => console.log("Added successfully to firebase"))
+                .catch((err) => console.log(err));
+            })
+            .catch(err => console.log(err));
+          }
+        }
         if (
           extractData[0]["1"] === "Order ID" &&
           extractData[0]["2"] === "Description"
@@ -164,7 +222,11 @@ app.get('/start', async(req, res) => {
     await page.click(BUTTON_SELECTOR);
     // await page.waitForNavigation();
     console.log("above recall");
-    setTimeout(() => recall(page), 4000);
+    setTimeout(() => {
+      console.log('inside reload ahah')
+      reloadPage(page);
+    }, 600000);
+    setTimeout(() => recall(page), 7000);
     console.log("below recom");
   } catch (error) {
     console.log(error);
