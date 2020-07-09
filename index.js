@@ -236,7 +236,7 @@ app.get('/start', async(req, res) => {
 app.get('/stop', async(req, res) => {
   try {
     console.log(req.ip);
-    res.json({msg: 'Bull scraping Bot has been stopeed'});
+    res.json({msg: 'Bull scraping Bot has been stopped'});
     const browser = browserArr[req.ip];
     await browser.close();
     await delete browserArr[req.ip];
