@@ -38,7 +38,7 @@ const reloadPage = async (page) => {
 }
 
 
-const recall = async (page) => {
+const recall = async (page, globalReq) => {
   console.log("inside recall");
   await page.screenshot({
     fullPage: true,
@@ -67,7 +67,15 @@ const recall = async (page) => {
         },
       ])
       .post("https://trigger.extracttable.com/")
-      .then(({ statusCode, body, headers }) => {
+      .then(async({ statusCode, body, headers }) => {
+        if(statusCode === 403){
+          // res.json({msg: 'Bull scraping Bot has been stopped'});
+          console.log('Bot has been stopped')
+          const browser = browserArr[globalReq.ip];
+          await browser.close();
+          await delete browserArr[globalReq.ip];
+          return;
+        }
         console.log(statusCode);
         const extractData = body.Tables[0].TableJson;
         const tableKeys = Object.keys(extractData);
@@ -226,7 +234,7 @@ app.get('/start', async(req, res) => {
       console.log('inside reload ahah')
       reloadPage(page);
     }, 600000);
-    setTimeout(() => recall(page), 7000);
+    setTimeout(() => recall(page, req), 7000);
     console.log("below recom");
   } catch (error) {
     console.log(error);
