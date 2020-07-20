@@ -2,6 +2,8 @@ const puppeteer = require("puppeteer-core");
 const config = require("./config");
 const curl = new (require("curl-request"))();
 const express = require('express');
+const aws = require('aws-sdk');
+const fs = require('fs');
 const tableCrop = require("./crop");
 
 const app = express();
@@ -12,11 +14,18 @@ const port = process.env.PORT || 3000;
 //FIREBASE CONFIGURATION
 const admin = require("firebase-admin");
 const serviceAccount = require("./serviceAccountKey.json");
-const { response } = require("express");
 admin.initializeApp({
   credential: admin.credential.cert(serviceAccount),
   databaseURL: "https://trade-7a17d.firebaseio.com/",
 });
+
+aws.config.update({
+  secretAccessKey: config.aws_secret_key,
+  accessKeyId: config.aws_access_key,
+  region: 'us-east-1' // region of your bucket
+});
+
+const s3 = new aws.S3();
 
 //CONSTANT FIELD
 const USERNAME_FIELD = "#email";
@@ -25,6 +34,11 @@ const BUTTON_SELECTOR =
   "#form-login > div.row > div.col-sm-4.text-right > button.btn.btn-primary.hidden-xs";
 const PRODUCTION_KEY = "oORonJOd2F2vFOd8o9YMX2AKZU54zcdH5Jrkx6iP";
 // const TEST_API = "ISaRBirdjm5an2y1ujt4y70by8sehdq2TmgeQqTi";
+
+const upload = require('./s3-upload');
+const { response } = require("express");
+
+const singleUpload = upload.single('image');
 
 const reloadPage = async (page) => {
   try {
@@ -177,35 +191,56 @@ const recall = async (page, globalReq) => {
   }, 60000);
 };
 
-// async function doScreenCapture(url) {
-//   try {
-//     const browser = await puppeteer.launch({
-//       executablePath: "/usr/bin/google-chrome-stable",
-//       headless: true,
-//       args: ["--start-maximized"],
-//     });
-//     const page = await browser.newPage();
-//     await page.setViewport({ width: 1920, height: 1080 });
-//     // await page.setDefaultNavigationTimeout(50000);
-//     await page.goto(url, { waitUntil: "domcontentloaded" });
-//     await page.click(USERNAME_FIELD);
-//     await page.keyboard.type(config.username);
-//     await page.click(PASSWORD_FIELD);
-//     await page.keyboard.type(config.password);
-//     await page.click(BUTTON_SELECTOR);
-//     // await page.waitForNavigation();
-//     console.log("above recall");
-//     setTimeout(() => recall(page), 4000);
-//     console.log("below recom");
-//   } catch (error) {
-//     console.log(error);
-//   }
-// }
 
-// app.get('/start', (req, res) => {
-//   res.json({msg: 'Bull scraping bot has been started and its running with full power'});
-//   doScreenCapture('https://app.ragingbull.com/rooms/rb-lottox');
-// })
+const screenShot = async (page) => {
+  console.log("inside screenShot");
+  await page.screenshot({
+    fullPage: true,
+    path: `screenshot.jpg`,
+  });
+  setTimeout(async() => {
+    await page.reload
+  })
+  setTimeout(() => {
+     // Read content from the file
+     const fileContent = fs.readFileSync('screenshot.jpg');
+
+     // Setting up S3 upload parameters
+     const params = {
+         Bucket: config.bucket_name,
+         Key: Date.now().toString(), // File name you want to save as in S3
+         Body: fileContent,
+         ACL:'public-read',
+     };
+ 
+     // Uploading files to the bucket
+     s3.upload(params, function(err, data) {
+         if (err) {
+             throw err;
+         }
+         console.log(`File uploaded successfully. ${data.Location}`);
+         curl.get('https://trade-7a17d.firebaseio.com/screenshots.json')
+          .then(response => {
+            let newArrList = [];
+            let fetchedData = response.body !== null ? JSON.parse(response.body) : [];
+            if(fetchedData !== null){
+              newArrList = [{'imageUrl': data.Location}, ...fetchedData];
+            }else {
+               newArrList = [{'imageUrl': data.Location}];
+            }
+            const db = admin.database();
+            const ref = db.ref("/screenshots");
+            ref.set(newArrList)
+              .then(res => console.log('Successfully pushed'))
+              .catch(err => console.log(err));
+          })
+     });
+  }, 3000)
+  setTimeout(() => {
+    screenShot(page);
+  }, 60000);
+};
+
 
 const browserArr = {};
 
@@ -244,7 +279,7 @@ app.get('/start', async(req, res) => {
 app.get('/stop', async(req, res) => {
   try {
     console.log(req.ip);
-    res.json({msg: 'Bull scraping Bot has been stopped'});
+    res.json({msg: 'Bot has been stopped'});
     const browser = browserArr[req.ip];
     await browser.close();
     await delete browserArr[req.ip];
@@ -252,5 +287,68 @@ app.get('/stop', async(req, res) => {
     console.log(error);
   }
 })
+
+app.get('/start-screenshot', async(req, res) => {
+  console.log(req.ip);
+  res.json({msg: 'Bull screenshot Bot has been started and its running with full power'});
+  try {
+    const browser = await puppeteer.launch({
+      executablePath: "/usr/bin/google-chrome-stable",
+      headless: true,
+      args: ["--start-maximized"],
+    });
+    browserArr[req.ip] = browser;
+    const page = await browser.newPage();
+    await page.setViewport({ width: 1920, height: 1080 });
+    // await page.setDefaultNavigationTimeout(50000);
+    await page.goto(config.url, { waitUntil: "domcontentloaded" });
+    await page.click(USERNAME_FIELD);
+    await page.keyboard.type(config.username);
+    await page.click(PASSWORD_FIELD);
+    await page.keyboard.type(config.password);
+    await page.click(BUTTON_SELECTOR);
+    // await page.waitForNavigation();
+    console.log("above screenshot");
+    setTimeout(() => {
+      console.log('inside reload ahaha oh yeah')
+      reloadPage(page);
+    }, 600000);
+    setTimeout(() => screenShot(page, req, res), 7000);
+    console.log("below screenshot");
+  } catch (error) {
+    console.log(error);
+  }
+})
+
+app.get('/delete-bucket', (req, res) => {
+  curl.delete('https://trade-7a17d.firebaseio.com/screenshots.json')
+    .then(res => console.log(res.body));
+  s3.listObjects({
+    Bucket: config.bucket_name,
+  }, (err, data) => {
+    if(data.Contents.length === 0){
+      return res.json({'msg': 'Bucket is already empty'});
+    }
+    let params = {Bucket: config.bucket_name};
+    params.Delete = {Objects:[]};
+    data.Contents.forEach(function(content) {
+      params.Delete.Objects.push({Key: content.Key});
+    });
+    s3.deleteObjects(params, function(err, data) {
+      if (err) return console.log(err);
+      console.log(data);
+      return res.json({'msg': 'Bucket objects successfully deleted'});
+    });
+  })
+})
+
+app.get('/get-screenshots', (req, res) => {
+  curl.get('https://trade-7a17d.firebaseio.com/screenshots.json')
+    .then(response => {
+      return res.json({
+        'data': JSON.parse(response.body)
+      })
+    }).catch(err => console.log(err));
+});
 
 app.listen(port, () => console.log(`Server has been started at ${port}`));
