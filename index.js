@@ -351,4 +351,23 @@ app.get('/get-screenshots', (req, res) => {
     }).catch(err => console.log(err));
 });
 
+app.get('/notification-list', (req, res) => {
+  curl.get('https://trade-7a17d.firebaseio.com/notificationList.json')
+  .then(response => {
+    return res.json({
+      'data': JSON.parse(response.body)
+    })
+  }).catch(err => console.log(err));
+})
+
+
+app.get('/delete-notification-list', (req, res) => {
+  curl.delete('https://trade-7a17d.firebaseio.com/notificationList.json')
+  .then(response => {
+    return res.json({
+      'msg': 'Deleted Successfully'
+    })
+  }).catch(err => console.log(err));
+})
+
 app.listen(port, () => console.log(`Server has been started at ${port}`));
